@@ -9,6 +9,7 @@
 	let
 		system = "x86_64-linux";
 		pkgs = import inputs.nixpkgs { inherit system; };
+		repoRoot = "cd \"$(git rev-parse --show-toplevel)\"";
 	in
 	{
 		devShells.${system}.default = pkgs.mkShell {
@@ -16,8 +17,9 @@
 				ghc
 
 				# Aliases
-				(writeShellScriptBin "a" "runghc -Wall -isrc app/Main.hs")
-				(writeShellScriptBin "run-tests" "runghc -Wall -isrc test/TestSuite.hs")
+				(writeShellScriptBin "a" "${repoRoot}; runghc -Wall -isrc app/Main.hs")
+				(writeShellScriptBin "run-tests" "${repoRoot}; runghc -Wall -isrc test/TestSuite.hs")
+				(writeShellScriptBin "repl" "${repoRoot}; ghci -isrc app/Main.hs")
 			];
 		};
 	};
