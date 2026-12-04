@@ -16,7 +16,8 @@
 				ghc
 
 				# Aliases
-				(writeShellScriptBin "a" "runghc -Wall app/Main.hs")
+				(writeShellScriptBin "a" "runghc -Wall -isrc app/Main.hs")
+				(writeShellScriptBin "run-tests" "runghc -Wall -isrc test/TestSuite.hs")
 			];
 		};
 	};
