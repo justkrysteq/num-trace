@@ -1,6 +1,22 @@
 module Test where
 
-import NumTrace.Audit (evalAudit, runAudit, tellAudit)
+import NumTrace.Audit (Reportable (toReport), evalAudit, runAudit, tellAudit)
+import NumTrace.Engine
+  ( NumberClass (..),
+    NumberProfile (..),
+    aliquotSum,
+    analyzeNumber,
+    classifyNumber,
+    divisors,
+    fibonacci,
+    isPalindromeBase,
+    isPrime,
+    isqrt,
+    primeFactors,
+    primes,
+    properDivisors,
+    toDigitsBase,
+  )
 import System.Exit (exitFailure)
 
 assertEq :: (Eq a, Show a) => String -> a -> a -> IO ()
@@ -51,5 +67,86 @@ main = do
     "monad law: bind associativity"
     (runAudit ((m >>= f) >>= g))
     (runAudit (m >>= (\x -> f x >>= g)))
+
+  assertEq
+    "isqrt handles boundary values"
+    [0, 1, 1, 3, 4, 4, 1000000]
+    (map isqrt [0, 1, 2, 15, 16, 17, 1000000000000])
+
+  assertEq
+    "isqrt maps negative values to zero"
+    0
+    (isqrt (-1))
+
+  assertEq
+    "divisors are sorted and unique"
+    ([1, 2, 4, 7, 14, 28], [1, 2, 3, 4, 6, 9, 12, 18, 36])
+    (divisors 28, divisors 36)
+
+  assertEq
+    "non-positive values have no divisors"
+    ([], [])
+    (divisors 0, divisors (-6))
+
+  assertEq
+    "proper divisors and aliquot sum"
+    ([1, 2, 4, 71, 142], 220)
+    (properDivisors 284, aliquotSum 284)
+
+  assertEq
+    "number classification"
+    (Perfect, Abundant, Deficient, Deficient)
+    (classifyNumber 28, classifyNumber 12, classifyNumber 8, classifyNumber 0)
+
+  assertEq
+    "first ten primes"
+    [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+    (take 10 primes)
+
+  assertEq
+    "primality checks"
+    (False, False, True, True, False)
+    (isPrime 0, isPrime 1, isPrime 2, isPrime 97, isPrime 91)
+
+  assertEq
+    "prime factorization handles composites and boundaries"
+    ([(2, 2), (71, 1)], [], [], [])
+    (primeFactors 284, primeFactors 1, primeFactors 0, primeFactors (-10))
+
+  assertEq
+    "digit conversion handles bases and boundaries"
+    ([2, 5, 5], [0], [], [])
+    (toDigitsBase 255 10, toDigitsBase 0 2, toDigitsBase 12 1, toDigitsBase (-12) 10)
+
+  assertEq
+    "palindrome checks honor number and base"
+    (True, True, False, False, False)
+    ( isPalindromeBase 585 10,
+      isPalindromeBase 585 2,
+      isPalindromeBase 10 2,
+      isPalindromeBase 12 1,
+      isPalindromeBase (-11) 10
+    )
+
+  assertEq
+    "fibonacci stream"
+    [0, 1, 1, 2, 3]
+    (take 5 fibonacci)
+
+  let (profile, profileLogs) = runAudit (analyzeNumber 284)
+  assertEq
+    "analyzeNumber profile"
+    (NumberProfile 284 Deficient [(2, 2), (71, 1)] False False)
+    profile
+  assertEq
+    "analyzeNumber records exactly two logs"
+    [ "Klasyfikacja dzielnikowa: Deficient (s(284) = 220)",
+      "Faktoryzacja: [(2,2),(71,1)]"
+    ]
+    profileLogs
+  assertEq
+    "NumberProfile report"
+    "284 | Klasa: Deficient | Czynniki: [(2,2),(71,1)] | Palindrom(10/2): Nie/Nie"
+    (toReport profile)
 
   putStrLn "All tests passed."
