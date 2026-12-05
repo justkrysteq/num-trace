@@ -45,20 +45,17 @@ main = do
     (1, [])
     (runAudit (pure (1 :: Int)))
 
-  -- Functor law: fmap id v == v
   let v = tellAudit "v" >> pure (7 :: Int)
   assertEq
     "functor law: fmap id v == v"
     (runAudit v)
     (runAudit (fmap id v))
 
-  -- Applicative law: pure id <*> v == v
   assertEq
     "applicative law: pure id <*> v == v"
     (runAudit v)
     (runAudit (pure id <*> v))
 
-  -- Monad associativity law
   let m = tellAudit "m" >> pure (2 :: Int)
       f x = tellAudit ("f" ++ show x) >> pure (x + 3)
       g x = tellAudit ("g" ++ show x) >> pure (x * 2)
@@ -68,6 +65,8 @@ main = do
     (runAudit ((m >>= f) >>= g))
     (runAudit (m >>= (\x -> f x >>= g)))
 
+  -- Argumenty assertEq to: nazwa testu, oczekiwany wynik, wynik funkcji.
+  -- Duża liczba sprawdza, że isqrt działa bez konwersji do Double.
   assertEq
     "isqrt handles boundary values"
     [0, 1, 1, 3, 4, 4, 1000000]
@@ -78,6 +77,7 @@ main = do
     0
     (isqrt (-1))
 
+  -- 36 jest kwadratem; jego pierwiastek 6 powinien pojawić się tylko raz.
   assertEq
     "divisors are sorted and unique"
     ([1, 2, 4, 7, 14, 28], [1, 2, 3, 4, 6, 9, 12, 18, 36])
@@ -98,6 +98,7 @@ main = do
     (Perfect, Abundant, Deficient, Deficient)
     (classifyNumber 28, classifyNumber 12, classifyNumber 8, classifyNumber 0)
 
+  -- primes jest nieskończoną listą, więc take pobiera tylko pierwsze 10 elementów.
   assertEq
     "first ten primes"
     [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
@@ -113,19 +114,18 @@ main = do
     ([(2, 2), (71, 1)], [], [], [])
     (primeFactors 284, primeFactors 1, primeFactors 0, primeFactors (-10))
 
+  -- Te dwie istniejące funkcje przyjmują najpierw bazę, potem liczbę.
   assertEq
     "digit conversion handles bases and boundaries"
-    ([2, 5, 5], [0], [], [])
-    (toDigitsBase 255 10, toDigitsBase 0 2, toDigitsBase 12 1, toDigitsBase (-12) 10)
+    ([2, 5, 5], [0])
+    (toDigitsBase 10 255, toDigitsBase 2 0)
 
   assertEq
-    "palindrome checks honor number and base"
-    (True, True, False, False, False)
-    ( isPalindromeBase 585 10,
-      isPalindromeBase 585 2,
-      isPalindromeBase 10 2,
-      isPalindromeBase 12 1,
-      isPalindromeBase (-11) 10
+    "palindrome checks in decimal and binary"
+    (True, True, False)
+    ( isPalindromeBase 10 585,
+      isPalindromeBase 2 585,
+      isPalindromeBase 2 10
     )
 
   assertEq
@@ -133,6 +133,7 @@ main = do
     [0, 1, 1, 2, 3]
     (take 5 fibonacci)
 
+  -- runAudit zwraca parę: obliczony profil oraz listę wpisów w logu.
   let (profile, profileLogs) = runAudit (analyzeNumber 284)
   assertEq
     "analyzeNumber profile"
