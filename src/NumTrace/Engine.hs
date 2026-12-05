@@ -20,6 +20,22 @@ where
 import Data.List (sort)
 import NumTrace.Audit (Audit, Reportable (..), tellAudit)
 
+primes :: [Integer]
+primes = 2 : filter isPrime [3, 5 ..]
+
+isPrime :: Integer -> Bool
+isPrime num
+  | num < 2 = False
+  | otherwise =
+      let divisors = takeWhile (\prime -> prime ^ 2 <= num) primes -- gets all possible divisors, takeWhile expects a function passed as a check, so a lambda helper func is used here
+       in all (\prime -> num `mod` prime /= 0) divisors -- all (test) (list), if all tests pass for list returns true
+
+fibonacci :: [Integer]
+fibonacci = 0 : 1 : [a + b | (a, b) <- fibonacci `zip` (drop 1 fibonacci)] -- zips (fibonacci) with (fibonacci without the first value), ex. (0, 1, 1) zip (1, 1, 2) => (0, 1), (1, 1), (1, 2); then takes each pair, adds the numbers in it and appends to the list, one by one
+
+
+--- KOD HUBERTA
+
 -- Integer, w przeciwieństwie do Int/long w C#, nie ma stałego limitu rozmiaru.
 -- Szukamy największego k, dla którego k * k <= n, bez używania przybliżonego Double.
 isqrt :: Integer -> Integer
@@ -73,16 +89,6 @@ classifyNumber n
   where
     s = aliquotSum n
 
-primes :: [Integer]
-primes = 2 : filter isPrime [3, 5 ..]
-
-isPrime :: Integer -> Bool
-isPrime num
-  | num < 2 = False
-  | otherwise =
-      let divisors = takeWhile (\prime -> prime ^ 2 <= num) primes -- gets all possible divisors, takeWhile expects a function passed as a check, so a lambda helper func is used here
-       in all (\prime -> num `mod` prime /= 0) divisors -- all (test) (list), if all tests pass for list returns true
-
 -- Wynik to lista par (czynnik pierwszy, wykładnik), np. 12 -> [(2,2),(3,1)].
 primeFactors :: Integer -> [(Integer, Int)]
 primeFactors n
@@ -118,9 +124,6 @@ isPalindromeBase :: Integer -> Integer -> Bool
 isPalindromeBase base num = -- checks if a number is a palindrome in a number system with a given base
   let digits = toDigitsBase base num
    in digits == reverse digits
-
-fibonacci :: [Integer]
-fibonacci = 0 : 1 : [a + b | (a, b) <- fibonacci `zip` (drop 1 fibonacci)] -- zips (fibonacci) with (fibonacci without the first value), ex. (0, 1, 1) zip (1, 1, 2) => (0, 1), (1, 1), (1, 2); then takes each pair, adds the numbers in it and appends to the list, one by one
 
 -- Rekord przechowuje pola, a np. npValue jest automatycznie utworzonym getterem.
 data NumberProfile = NumberProfile
