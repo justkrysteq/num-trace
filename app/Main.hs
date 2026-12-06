@@ -3,6 +3,7 @@ module Main (main) where
 import Control.Monad (unless)
 import NumTrace.Audit
 import NumTrace.Query
+import NumTrace.Engine (analyzeNumber)
 import System.IO (BufferMode (LineBuffering), hFlush, hSetBuffering, isEOF, stdout)
 
 replLoop :: Bool -> IO ()
@@ -24,8 +25,8 @@ replLoop traceOn = do
         putStrLn ("[INFO] Following Audit Monad: " ++ (if isOn then "ON" else "OFF"))
         replLoop isOn
       Right (CmdAnalyze num) -> do
-        -- printAudited traceOn (analyzeNumber num) -- NOTE: This needs finished engine
-        putStrLn $ show num
+        printAudited traceOn (analyzeNumber num) -- NOTE: This needs finished engine
+        -- putStrLn $ show num
         replLoop traceOn
       Right (CmdQuery query) -> do
         printAudited traceOn (evalQuery query)
