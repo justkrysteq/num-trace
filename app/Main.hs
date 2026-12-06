@@ -30,10 +30,9 @@ replLoop traceOn = do
       Right (CmdQuery query) -> do
         printAudited traceOn (evalQuery query)
         replLoop traceOn
-
--- Right (CmdPythagorean num) -> do
---   printAudited traceOn (evalVariant (CmdPythagorean num))
---   replLoop traceOn
+      Right (CmdPythagoreanTriple num) -> do
+        printAudited traceOn (evalVariant (CmdPythagoreanTriple num))
+        replLoop traceOn
 
 printAudited :: (Reportable a) => Bool -> Audit a -> IO ()
 printAudited traceOn action = do

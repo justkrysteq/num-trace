@@ -14,6 +14,7 @@ module NumTrace.Engine
     isqrt,
     divisors,
     properDivisors,
+    pythagoreanTriple,
     aliquotSum
   )
 where
@@ -113,6 +114,29 @@ primeFactors n
     dziel m d k
       | m `mod` d == 0 = dziel (m `div` d) d (k + 1)
       | otherwise      = (k, m)
+
+pythagoreanTriple :: Integer -> Maybe (Integer, Integer, Integer)
+pythagoreanTriple circumference
+  | circumference <= 0 = Nothing
+  | otherwise = 
+    let maxM = isqrt (circumference `div` 2)
+        candidates = 
+          [(caseCircumference, (min a b, max a b, c))
+          | m <- [2 .. maxM]
+          , k <- [1 .. m-1]
+          , gcd m k == 1
+          , odd (m - k)
+          , let a = m*m - k*k
+          , let b = 2*m*k
+          , let c = m*m + k*k
+          , let caseCircumference = a+b+c
+          , caseCircumference <= circumference
+          ]
+        better bestSoFar next = if fst next > fst bestSoFar then next else bestSoFar
+    in case candidates of
+      [] -> Nothing
+      (firstCandidate:restOfCandidates) -> 
+        Just (snd (foldl' better firstCandidate restOfCandidates))
 
 data NumberProfile = NumberProfile
   { npValue        :: Integer

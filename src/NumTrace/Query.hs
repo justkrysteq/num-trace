@@ -15,11 +15,12 @@ module NumTrace.Query
     compilePredicate,
     compileFilter,
     evalQuery,
+    evalVariant,
   )
 where
 
 import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
-import NumTrace.Engine (fibonacci, isPalindromeBase, isBalanced, isNonMonotonic, isPrime, primes)
+import NumTrace.Engine (fibonacci, isPalindromeBase, isBalanced, isNonMonotonic, isPrime, primes, pythagoreanTriple)
 import Text.Read (readMaybe)
 
 data StreamKind = KPrimes | KFib | KNat
@@ -61,6 +62,7 @@ data QueryResult
 
 data Command
   = CmdQuery Query
+  | CmdPythagoreanTriple Integer
   | CmdAnalyze Integer
   | CmdTrace Bool
   | CmdHelp
@@ -140,7 +142,7 @@ parseCommand line =
     [":trace", "off"] -> Right (CmdTrace False)
     (":trace" : _) -> Left "Use: :trace on|off"
     ["analyze", n] -> CmdAnalyze <$> parseInteger n
-    -- ["pythagorean", n] -> CmdPythagorean <$> parseInteger n
+    ["pythagorean", n] -> CmdPythagoreanTriple <$> parseInteger n
     (aggregationStr : rest) -> do
       aggregation <- parseAggregation aggregationStr
       (source, rpn) <- parseSource rest
@@ -183,6 +185,12 @@ evalQuery (Query aggregation source filterExpr) = do
       filteredValues = applySource compiledFilter source
   pure (aggregate aggregation filteredValues)
 
+evalVariant :: Command -> Audit PythagoreanResult
+evalVariant (CmdPythagoreanTriple circumference) = do
+  tellAudit ("Looking for a pythagorean triple for a circumference: " ++ show circumference)
+  pure (PythagoreanResult (pythagoreanTriple circumference))
+evalVariant _ = pure (PythagoreanResult Nothing)
+
 streamOf :: StreamKind -> [Integer]
 streamOf KPrimes = primes
 streamOf KFib = fibonacci
@@ -202,6 +210,14 @@ aggregate AggMax nums =
   let step Nothing num = Just num
       step (Just maxNum) num = Just (max maxNum num)
    in ResMax (foldl' step Nothing nums)
+
+newtype PythagoreanResult =
+  PythagoreanResult (Maybe (Integer, Integer, Integer))
+  deriving (Show, Eq)
+
+instance Reportable PythagoreanResult where
+  toReport (PythagoreanResult (Just t)) = show t
+  toReport (PythagoreanResult Nothing)  = "None"
 
 -- Converts result to string
 instance Reportable QueryResult where
