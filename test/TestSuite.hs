@@ -31,6 +31,9 @@ import NumTrace.Engine
     primes,
     properDivisors,
     toDigitsBase,
+    isBalanced,
+    isNonMonotonic,
+    pythagoreanTriple
   )
 import System.Exit (exitFailure)
 
@@ -273,5 +276,35 @@ main = do
     "fibonacci stream"
     [0, 1, 1, 2, 3]
     (take 5 fibonacci)
+
+-- Variant D: balanced digit checks
+  assertEq
+    "balanced digit checks"
+    (True, True, False)
+    (isBalanced 3737, isBalanced 1231222, isBalanced 1234)
+
+  -- Variant D: non-monotonic digit checks
+  assertEq
+    "non-monotonic digit checks"
+    (True, False, False)
+    (isNonMonotonic 253, isNonMonotonic 123, isNonMonotonic 321)
+
+  -- Variant D: pythagorean triples
+  assertEq
+    "pythagorean triples for various perimeters"
+    (Just (3, 4, 5), Just (5, 12, 13), Just (9, 40, 41), Nothing, Nothing, Nothing)
+    ( pythagoreanTriple 12,
+      pythagoreanTriple 30,
+      pythagoreanTriple 100,
+      pythagoreanTriple 5,
+      pythagoreanTriple 0,
+      pythagoreanTriple (-1)
+    )
+
+  -- Variant D: RPN parser with balanced and non-monotonic predicates
+  assertEq
+    "parseRpn with variant D predicates"
+    (Right (And (Pred PIsBalanced) (Pred PIsNonMonotonic)))
+    (parseRpn ["balanced", "nonmono", "AND"] [])
 
   putStrLn "All tests passed."

@@ -36,7 +36,7 @@ data Predicate
   | PIsPalindrome Integer
   | PModEq Integer Integer
   | PIsBalanced
-  | PIsNonMono
+  | PIsNonMonotonic
   deriving (Show, Eq)
 
 data FilterExpr
@@ -122,7 +122,7 @@ parseAtom "prime" tokens stack =
 parseAtom "balanced" tokens stack = 
   parseRpn tokens (Pred PIsBalanced : stack)
 parseAtom "nonmono" tokens stack = 
-  parseRpn tokens (Pred PIsNonMono : stack)
+  parseRpn tokens (Pred PIsNonMonotonic : stack)
 parseAtom "palindrome" (baseStr : tokens) stack = do
   base <- parseInteger baseStr
   parseRpn tokens (Pred (PIsPalindrome base) : stack)
@@ -162,7 +162,7 @@ compilePredicate PPrime = isPrime
 compilePredicate (PIsPalindrome base) = isPalindromeBase base
 compilePredicate (PModEq divisor remainder) = \x -> divisor /= 0 && x `mod` divisor == remainder
 compilePredicate (PIsBalanced) = isBalanced
-compilePredicate (PIsNonMono) = isNonMonotonic
+compilePredicate (PIsNonMonotonic) = isNonMonotonic
 
 compileFilter :: FilterExpr -> (Integer -> Bool)
 compileFilter AlwaysTrue = const True
