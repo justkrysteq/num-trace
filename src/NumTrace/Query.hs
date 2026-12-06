@@ -19,7 +19,7 @@ module NumTrace.Query
 where
 
 import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
-import NumTrace.Engine (fibonacci, isPalindromeBase, isPrime, primes)
+import NumTrace.Engine (fibonacci, isPalindromeBase, isBalanced, isNonMono, isPrime, primes)
 import Text.Read (readMaybe)
 
 data StreamKind = KPrimes | KFib | KNat
@@ -34,6 +34,8 @@ data Predicate
   = PPrime
   | PIsPalindrome Integer
   | PModEq Integer Integer
+  | PIsBalanced
+  | PIsNonMono
   deriving (Show, Eq)
 
 data FilterExpr
@@ -115,6 +117,10 @@ parseRpn (token : tokens) stack =
 parseAtom :: String -> [String] -> [FilterExpr] -> Either String FilterExpr
 parseAtom "prime" tokens stack =
   parseRpn tokens (Pred PPrime : stack)
+parseAtom "balanced" tokens stack = 
+  parseRpn tokens (Pred PIsBalanced : stack)
+parseAtom "nonmono" tokens stack = 
+  parseRpn tokens (Pred PIsNonMono : stack)
 parseAtom "palindrome" (baseStr : tokens) stack = do
   base <- parseInteger baseStr
   parseRpn tokens (Pred (PIsPalindrome base) : stack)
@@ -153,6 +159,8 @@ compilePredicate :: Predicate -> (Integer -> Bool)
 compilePredicate PPrime = isPrime
 compilePredicate (PIsPalindrome base) = isPalindromeBase base
 compilePredicate (PModEq divisor remainder) = \x -> divisor /= 0 && x `mod` divisor == remainder
+compilePredicate (PIsBalanced) = isBalanced
+compilePredicate (PIsNonMono) = isNonMono
 
 compileFilter :: FilterExpr -> (Integer -> Bool)
 compileFilter AlwaysTrue = const True

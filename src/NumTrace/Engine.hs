@@ -2,6 +2,8 @@ module NumTrace.Engine
   ( primes,
     isPrime,
     isPalindromeBase,
+    isNonMono,
+    isBalanced,
     fibonacci,
     NumberClass(..),
     classifyNumber,
@@ -37,6 +39,25 @@ isPalindromeBase :: Integer -> Integer -> Bool
 isPalindromeBase base num =
   let digits = toDigitsBase base num
    in digits == reverse digits
+
+isBalanced :: Integer -> Bool
+isBalanced num
+  | num < 0 = False
+  | otherwise =
+    let digits = toDigitsBase 10 num
+        halfLength = (length digits + 1) `div` 2
+        digitsLeft = take halfLength digits
+        digitsRight = drop (length digits - halfLength) digits
+    in sum digitsLeft == sum digitsRight
+
+isNonMono :: Integer -> Bool
+isNonMono num
+  | num < 0 = False
+  | otherwise = 
+    let digits = toDigitsBase 10 num
+        isNonDecreasing = and (zipWith (<=) digits (drop 1 digits))
+        isNonIncreasing = and (zipWith (>=) digits (drop 1 digits))
+    in not (isNonDecreasing || isNonIncreasing)
 
 -- returns a list of digits of a given number in a number system with a given base
 toDigitsBase :: Integer -> Integer -> [Integer]
