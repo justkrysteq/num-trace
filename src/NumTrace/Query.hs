@@ -19,7 +19,7 @@ module NumTrace.Query
 where
 
 import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
-import NumTrace.Engine (fibonacci, isPalindromeBase, isBalanced, isNonMono, isPrime, primes)
+import NumTrace.Engine (fibonacci, isPalindromeBase, isBalanced, isNonMonotonic, isPrime, primes)
 import Text.Read (readMaybe)
 
 data StreamKind = KPrimes | KFib | KNat
@@ -160,7 +160,7 @@ compilePredicate PPrime = isPrime
 compilePredicate (PIsPalindrome base) = isPalindromeBase base
 compilePredicate (PModEq divisor remainder) = \x -> divisor /= 0 && x `mod` divisor == remainder
 compilePredicate (PIsBalanced) = isBalanced
-compilePredicate (PIsNonMono) = isNonMono
+compilePredicate (PIsNonMono) = isNonMonotonic
 
 compileFilter :: FilterExpr -> (Integer -> Bool)
 compileFilter AlwaysTrue = const True

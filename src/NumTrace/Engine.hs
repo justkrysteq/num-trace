@@ -2,7 +2,7 @@ module NumTrace.Engine
   ( primes,
     isPrime,
     isPalindromeBase,
-    isNonMono,
+    isNonMonotonic,
     isBalanced,
     fibonacci,
     NumberClass(..),
@@ -50,8 +50,8 @@ isBalanced num
         digitsRight = drop (length digits - halfLength) digits
     in sum digitsLeft == sum digitsRight
 
-isNonMono :: Integer -> Bool
-isNonMono num
+isNonMonotonic :: Integer -> Bool
+isNonMonotonic num
   | num < 0 = False
   | otherwise = 
     let digits = toDigitsBase 10 num
