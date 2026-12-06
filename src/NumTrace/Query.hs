@@ -1,1 +1,204 @@
-module NumTrace.Query where
+module NumTrace.Query
+  ( StreamKind (..),
+    StreamSource (..),
+    Predicate (..),
+    FilterExpr (..),
+    Aggregation (..),
+    Query (..),
+    QueryResult (..),
+    Command (..),
+    parseInteger,
+    parseNonNegInt,
+    parseCommand,
+    parseSource,
+    parseRpn,
+    compilePredicate,
+    compileFilter,
+    evalQuery,
+  )
+where
+
+import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
+import NumTrace.Engine (fibonacci, isPalindromeBase, isPrime, primes)
+import Text.Read (readMaybe)
+
+data StreamKind = KPrimes | KFib | KNat
+  deriving (Show, Eq)
+
+data StreamSource
+  = StreamTake Int StreamKind
+  | StreamUpto Integer StreamKind
+  deriving (Show, Eq)
+
+data Predicate
+  = PPrime
+  | PIsPalindrome Integer
+  | PModEq Integer Integer
+  deriving (Show, Eq)
+
+data FilterExpr
+  = AlwaysTrue
+  | Pred Predicate
+  | Not FilterExpr
+  | And FilterExpr FilterExpr
+  | Or FilterExpr FilterExpr
+  deriving (Show, Eq)
+
+data Aggregation = AggList | AggCount | AggSum | AggMax
+  deriving (Show, Eq)
+
+data Query = Query Aggregation StreamSource FilterExpr
+  deriving (Show, Eq)
+
+data QueryResult
+  = ResList [Integer]
+  | ResCount Integer
+  | ResSum Integer
+  | ResMax (Maybe Integer)
+  deriving (Show, Eq)
+
+data Command
+  = CmdQuery Query
+  | CmdAnalyze Integer
+  | CmdTrace Bool
+  | CmdHelp
+  | CmdQuit
+  deriving (Show, Eq)
+
+parseInteger :: String -> Either String Integer
+parseInteger str =
+  case readMaybe str of
+    Just num -> Right num
+    Nothing -> Left ("Invalid Integer: " ++ str)
+
+parseNonNegInt :: String -> Either String Int
+parseNonNegInt str =
+  case readMaybe str of
+    Just num
+      | num >= 0 -> Right num
+    _ -> Left ("Non-negative Int required, got: " ++ str)
+
+parseSource :: [String] -> Either String (StreamSource, [String])
+parseSource ("take" : numStr : streamKindStr : rest) = do
+  num <- parseNonNegInt numStr
+  streamKind <- parseStreamKind streamKindStr
+  pure (StreamTake num streamKind, rest)
+parseSource ("upto" : limitStr : streamKindStr : rest) = do
+  limit <- parseInteger limitStr
+  streamKind <- parseStreamKind streamKindStr
+  pure (StreamUpto limit streamKind, rest)
+parseSource _ =
+  Left "Use: <list|count|sum|max> <take num streamKind | upto limit streamKind> [ONP]"
+
+parseStreamKind :: String -> Either String StreamKind
+parseStreamKind "primes" = Right KPrimes
+parseStreamKind "fib" = Right KFib
+parseStreamKind "nat" = Right KNat
+parseStreamKind streamKind = Left ("Unknown stream kind: " ++ streamKind)
+
+-- Below tokens are an operator or operand in a given expression, basically like individual string items in a list, example: ["item1", "item2", "item3"], each item of that string is a token
+parseRpn :: [String] -> [FilterExpr] -> Either String FilterExpr
+parseRpn [] [result] = Right result
+parseRpn ("AND" : tokens) (b : a : stack) =
+  parseRpn tokens (a `And` b : stack)
+parseRpn ("NOT" : tokens) (a : stack) =
+  parseRpn tokens (Not a : stack)
+parseRpn ("OR" : tokens) (b : a : stack) =
+  parseRpn tokens (a `Or` b : stack)
+parseRpn (operator : _) _
+  | operator `elem` ["NOT", "AND", "OR"] =
+      Left ("Incorrect RPN expression (not enough arguments for operator: " ++ operator ++ ")")
+parseRpn [] _ = Left "Incorrect RPN expression (wrong number of operators or operands)"
+parseRpn (token : tokens) stack =
+  parseAtom token tokens stack
+
+parseAtom :: String -> [String] -> [FilterExpr] -> Either String FilterExpr
+parseAtom "prime" tokens stack =
+  parseRpn tokens (Pred PPrime : stack)
+parseAtom "palindrome" (baseStr : tokens) stack = do
+  base <- parseInteger baseStr
+  parseRpn tokens (Pred (PIsPalindrome base) : stack)
+parseAtom "mod" (divisorStr : remainderStr : tokens) stack = do
+  divisor <- parseInteger divisorStr
+  remainder <- parseInteger remainderStr
+  parseRpn tokens (Pred (PModEq divisor remainder) : stack)
+parseAtom token _ _ =
+  Left ("Unknown RPN token: " ++ token)
+
+parseCommand :: String -> Either String Command
+parseCommand line =
+  case words line of
+    [":quit"] -> Right CmdQuit
+    [":help"] -> Right CmdHelp
+    [":trace", "on"] -> Right (CmdTrace True)
+    [":trace", "off"] -> Right (CmdTrace False)
+    (":trace" : _) -> Left "Use: :trace on|off"
+    ["analyze", n] -> CmdAnalyze <$> parseInteger n
+    -- ["pythagorean", n] -> CmdPythagorean <$> parseInteger n
+    (aggregationStr : rest) -> do
+      aggregation <- parseAggregation aggregationStr
+      (source, rpn) <- parseSource rest
+      filterExpr <- if null rpn then Right AlwaysTrue else parseRpn rpn []
+      pure (CmdQuery (Query aggregation source filterExpr))
+    [] -> Left "Empty command"
+
+parseAggregation :: String -> Either String Aggregation
+parseAggregation "list" = Right AggList
+parseAggregation "count" = Right AggCount
+parseAggregation "sum" = Right AggSum
+parseAggregation "max" = Right AggMax
+parseAggregation aggregation = Left ("Unknown aggregation: " ++ aggregation)
+
+compilePredicate :: Predicate -> (Integer -> Bool)
+compilePredicate PPrime = isPrime
+compilePredicate (PIsPalindrome base) = isPalindromeBase base
+compilePredicate (PModEq divisor remainder) = \x -> divisor /= 0 && x `mod` divisor == remainder
+
+compileFilter :: FilterExpr -> (Integer -> Bool)
+compileFilter AlwaysTrue = const True
+compileFilter (Pred predicate) = compilePredicate predicate
+compileFilter (Not expression) = not . compileFilter expression
+compileFilter (a `And` b) =
+  let filterA = compileFilter a
+      filterB = compileFilter b
+   in \num -> filterA num && filterB num
+compileFilter (a `Or` b) =
+  let filterA = compileFilter a
+      filterB = compileFilter b
+   in \num -> filterA num || filterB num
+
+evalQuery :: Query -> Audit QueryResult
+evalQuery (Query aggregation source filterExpr) = do
+  tellAudit ("Source: " ++ show source)
+  tellAudit ("RPN filter: " ++ show filterExpr)
+  let compiledFilter = compileFilter filterExpr
+      filteredValues = applySource compiledFilter source
+  pure (aggregate aggregation filteredValues)
+
+streamOf :: StreamKind -> [Integer]
+streamOf KPrimes = primes
+streamOf KFib = fibonacci
+streamOf KNat = [0 ..]
+
+applySource :: (Integer -> Bool) -> StreamSource -> [Integer]
+applySource predicate (StreamTake num kind) =
+  take num (filter predicate (streamOf kind))
+applySource predicate (StreamUpto limit kind) =
+  filter predicate (takeWhile (<= limit) (streamOf kind))
+
+aggregate :: Aggregation -> [Integer] -> QueryResult
+aggregate AggList nums = ResList nums
+aggregate AggCount nums = ResCount (foldl' (\count _ -> count + 1) 0 nums)
+aggregate AggSum nums = ResSum (foldl' (+) 0 nums)
+aggregate AggMax nums =
+  let step Nothing num = Just num
+      step (Just maxNum) num = Just (max maxNum num)
+   in ResMax (foldl' step Nothing nums)
+
+-- Converts result to string
+instance Reportable QueryResult where
+  toReport (ResList nums) = show nums
+  toReport (ResCount numCount) = show numCount
+  toReport (ResSum numSum) = show numSum
+  toReport (ResMax Nothing) = "nothing"
+  toReport (ResMax (Just maxNum)) = show maxNum

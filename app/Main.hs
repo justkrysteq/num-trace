@@ -1,17 +1,49 @@
 module Main (main) where
-import System.IO (hFlush, stdout, isEOF)
-import Control.Monad (unless)
 
-replLoop :: IO ()
-replLoop = do
-  putStr "REPL> "
+import Control.Monad (unless)
+import NumTrace.Audit
+import NumTrace.Query
+import System.IO (BufferMode (LineBuffering), hFlush, hSetBuffering, isEOF, stdout)
+
+replLoop :: Bool -> IO ()
+replLoop traceOn = do
+  putStr "num-trace> "
   hFlush stdout
   eof <- isEOF
   unless eof $ do
-    input <- getLine
-    unless (input == ":quit") $ do 
-      putStrLn input
-      replLoop
+    line <- getLine
+    case parseCommand line of
+      Left err -> do
+        putStrLn ("[ERROR] " ++ err)
+        replLoop traceOn
+      Right CmdQuit -> pure ()
+      Right CmdHelp -> do
+        putStrLn "HELPELPELPELEPL"
+        replLoop traceOn
+      Right (CmdTrace isOn) -> do
+        putStrLn ("[INFO] Following Audit Monad: " ++ (if isOn then "ON" else "OFF"))
+        replLoop isOn
+      Right (CmdAnalyze num) -> do
+        -- printAudited traceOn (analyzeNumber num) -- NOTE: This needs finished engine
+        putStrLn $ show num
+        replLoop traceOn
+      Right (CmdQuery query) -> do
+        printAudited traceOn (evalQuery query)
+        replLoop traceOn
+
+-- Right (CmdPythagorean num) -> do
+--   printAudited traceOn (evalVariant (CmdPythagorean num))
+--   replLoop traceOn
+
+printAudited :: (Reportable a) => Bool -> Audit a -> IO ()
+printAudited traceOn action = do
+  let (result, logs) = runAudit action
+  if traceOn
+    then mapM_ (putStrLn . ("[AUDIT] " ++)) logs
+    else pure ()
+  putStrLn ("Result: " ++ toReport result)
 
 main :: IO ()
-main = replLoop
+main = do
+  hSetBuffering stdout LineBuffering -- turn on LineBuffering for stdout for prompt to always be on time
+  replLoop False
