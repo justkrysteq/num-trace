@@ -3,8 +3,22 @@ module NumTrace.Engine
     isPrime,
     isPalindromeBase,
     fibonacci,
+    NumberClass(..),
+    classifyNumber,
+    primeFactors,
+    toDigitsBase,
+    NumberProfile(..),
+    analyzeNumber,
+    toReport,
+    isqrt,
+    divisors,
+    properDivisors,
+    aliquotSum
   )
 where
+
+import Control.Monad (forM_) 
+import NumTrace.Audit (Audit, tellAudit)
 
 primes :: [Integer]
 primes = 2 : filter isPrime [3, 5 ..]
@@ -30,3 +44,80 @@ toDigitsBase :: Integer -> Integer -> [Integer]
 toDigitsBase base num
   | num < base = [num]
   | otherwise = toDigitsBase base (num `div` base) ++ [num `mod` base]
+
+isqrt :: Integer -> Integer 
+isqrt n = case execute of 
+            Left result -> result
+            Right () -> n -- to głownie dla 0 
+  where 
+    execute = forM_[0..n] $ \i ->
+      if i*i > n
+        then Left(i - 1)
+        else Right()
+
+divisors :: Integer -> [Integer]
+divisors n = [x | x <- [1..n], n `mod` x == 0]
+
+properDivisors :: Integer -> [Integer]
+properDivisors n = [x | x <- [1..n-1], n `mod` x == 0]
+
+aliquotSum :: Integer -> Integer
+aliquotSum n = sum (properDivisors n)
+
+data NumberClass = Deficient | Perfect | Abundant
+  deriving (Eq, Show)
+
+classifyNumber :: Integer -> NumberClass
+classifyNumber n
+  | s < n     = Deficient
+  | s == n    = Perfect
+  | otherwise = Abundant
+  where
+    s = sum (properDivisors n)
+
+primeFactors :: Integer -> [(Integer, Integer)]
+primeFactors n = go n 2
+  where
+    go 1 _ = []
+    go m d
+      | m `mod` d == 0 = (d, fromIntegral ile) : go reszta (d + 1)
+      | otherwise      = go m (d + 1)
+      where
+        (ile, reszta) = dziel m d 0
+
+    dziel m d k
+      | m `mod` d == 0 = dziel (m `div` d) d (k + 1)
+      | otherwise      = (k, m)
+
+data NumberProfile = NumberProfile
+  { npValue        :: Integer
+  , npClass        :: NumberClass
+  , npPrimeFactors :: [(Integer, Int)]
+  , npPalBase10    :: Bool
+  , npPalBase2     :: Bool
+  } deriving (Show, Eq)
+
+analyzeNumber :: Integer -> Audit NumberProfile
+analyzeNumber n = do
+  let cls = classifyNumber n
+      s   = aliquotSum n
+  tellAudit ("Klasyfikacja dzielnikowa: " ++ show cls ++ " (s(" ++ show n ++ ") = " ++ show s ++ ")")
+  let fs = primeFactors n
+  tellAudit ("Faktoryzacja: " ++ show fs)
+  pure NumberProfile
+    { npValue        = n
+    , npClass        = cls
+    , npPrimeFactors = fs
+    , npPalBase10    = isPalindromeBase n 10
+    , npPalBase2     = isPalindromeBase n 2
+    }
+
+toReport :: NumberProfile -> String
+toReport np =
+  show (npValue np)
+    ++ " | Klasa: " ++ show (npClass np)
+    ++ " | Czynniki: " ++ show (npPrimeFactors np)
+    ++ " | Palindrom(10/2): " ++ takNie (npPalBase10 np) ++ "/" ++ takNie (npPalBase2 np)
+  where
+    takNie True  = "Tak"
+    takNie False = "Nie"
