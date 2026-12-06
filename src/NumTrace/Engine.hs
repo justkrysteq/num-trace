@@ -150,9 +150,9 @@ analyzeNumber :: Integer -> Audit NumberProfile
 analyzeNumber n = do
   let cls = classifyNumber n
       s   = aliquotSum n
-  tellAudit ("Klasyfikacja dzielnikowa: " ++ show cls ++ " (s(" ++ show n ++ ") = " ++ show s ++ ")")
+  tellAudit ("Divisor classification:" ++ show cls ++ " (s(" ++ show n ++ ") = " ++ show s ++ ")")
   let fs = primeFactors n
-  tellAudit ("Faktoryzacja: " ++ show fs)
+  tellAudit ("Factorization:" ++ show fs)
   pure NumberProfile
     { npValue        = n
     , npClass        = cls
@@ -164,9 +164,9 @@ analyzeNumber n = do
 instance Reportable NumberProfile where
   toReport np =
     show (npValue np)
-      ++ " | Klasa: " ++ show (npClass np)
-      ++ " | Czynniki: " ++ show (npPrimeFactors np)
-      ++ " | Palindrom(10/2): " ++ takNie (npPalBase10 np) ++ "/" ++ takNie (npPalBase2 np)
+      ++ " | Class:" ++ show (npClass np)
+      ++ " | Factors: " ++ show (npPrimeFactors np)
+      ++ " | Palindrome(10/2): " ++ takNie (npPalBase10 np) ++ "/" ++ takNie (npPalBase2 np)
     where
-      takNie True  = "Tak"
-      takNie False = "Nie"
+      takNie True  = "Yes"
+      takNie False = "No"

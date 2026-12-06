@@ -217,7 +217,7 @@ newtype PythagoreanResult =
 
 instance Reportable PythagoreanResult where
   toReport (PythagoreanResult (Just t)) = show t
-  toReport (PythagoreanResult Nothing)  = "None"
+  toReport (PythagoreanResult Nothing)  = "nothing"
 
 -- Converts result to string
 instance Reportable QueryResult where
