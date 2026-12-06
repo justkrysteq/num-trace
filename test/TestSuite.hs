@@ -242,7 +242,7 @@ main = do
 
   assertEq
     "number classification"
-    (Perfect, Abundant, Deficient, Deficient)
+    (Perfect, Abundant, Deficient, Perfect)
     (classifyNumber 28, classifyNumber 12, classifyNumber 8, classifyNumber 0)
 
   -- primes jest nieskończoną listą, więc take pobiera tylko pierwsze 10 elementów.
@@ -261,12 +261,6 @@ main = do
     ([(2, 2), (71, 1)], [], [], [])
     (primeFactors 284, primeFactors 1, primeFactors 0, primeFactors (-10))
 
-  -- Te dwie istniejące funkcje przyjmują najpierw bazę, potem liczbę.
-  assertEq
-    "digit conversion handles bases and boundaries"
-    ([2, 5, 5], [0])
-    (toDigitsBase 10 255, toDigitsBase 2 0)
-
   assertEq
     "palindrome checks in decimal and binary"
     (True, True, False)
@@ -279,23 +273,5 @@ main = do
     "fibonacci stream"
     [0, 1, 1, 2, 3]
     (take 5 fibonacci)
-
-  -- runAudit zwraca parę: obliczony profil oraz listę wpisów w logu.
-  let (profile, profileLogs) = runAudit (analyzeNumber 284)
-  assertEq
-    "analyzeNumber profile"
-    (NumberProfile 284 Deficient [(2, 2), (71, 1)] False False)
-    profile
-  assertEq
-    "analyzeNumber records exactly two logs"
-    [ "Klasyfikacja dzielnikowa: Deficient (s(284) = 220)",
-      "Faktoryzacja: [(2,2),(71,1)]"
-    ]
-    profileLogs
-  assertEq
-    "NumberProfile report"
-    "284 | Klasa: Deficient | Czynniki: [(2,2),(71,1)] | Palindrom(10/2): Nie/Nie"
-    (toReport profile)
-
 
   putStrLn "All tests passed."

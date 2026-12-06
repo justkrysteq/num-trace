@@ -9,7 +9,6 @@ module NumTrace.Engine
     toDigitsBase,
     NumberProfile(..),
     analyzeNumber,
-    toReport,
     isqrt,
     divisors,
     properDivisors,
@@ -17,8 +16,8 @@ module NumTrace.Engine
   )
 where
 
-import Control.Monad (forM_) 
-import NumTrace.Audit (Audit, tellAudit)
+import Control.Monad (forM_)
+import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
 
 primes :: [Integer]
 primes = 2 : filter isPrime [3, 5 ..]
@@ -27,11 +26,11 @@ isPrime :: Integer -> Bool
 isPrime num
   | num < 2 = False
   | otherwise =
-      let divisors = takeWhile (\prime -> prime * prime <= num) primes -- gets all possible divisors, takeWhile expects a function passed as a check, so a lambda helper func is used here
-       in all (\prime -> num `mod` prime /= 0) divisors -- all (test) (list), if all tests pass for list returns true
+      let divisors' = takeWhile (\prime -> prime * prime <= num) primes
+       in all (\prime -> num `mod` prime /= 0) divisors'
 
 fibonacci :: [Integer]
-fibonacci = 0 : 1 : [a + b | (a, b) <- fibonacci `zip` (drop 1 fibonacci)] -- zips (fibonacci) with (fibonacci without the first value), ex. [0, 1, 1] zip [1, 1, 2] => (0, 1), (1, 1), (1, 2); then takes each pair, adds the numbers in it and appends to the list, one by one
+fibonacci = 0 : 1 : [a + b | (a, b) <- fibonacci `zip` (drop 1 fibonacci)]
 
 -- checks if a number is a palindrome in a number system with a given base
 isPalindromeBase :: Integer -> Integer -> Bool
@@ -39,21 +38,23 @@ isPalindromeBase base num =
   let digits = toDigitsBase base num
    in digits == reverse digits
 
- -- returns a list of digits of a given number in a number system with a given base
+-- returns a list of digits of a given number in a number system with a given base
 toDigitsBase :: Integer -> Integer -> [Integer]
 toDigitsBase base num
   | num < base = [num]
   | otherwise = toDigitsBase base (num `div` base) ++ [num `mod` base]
 
-isqrt :: Integer -> Integer 
-isqrt n = case execute of 
+isqrt :: Integer -> Integer
+isqrt n 
+  | n <= 0 = 0
+  | otherwise = case execute of
             Left result -> result
-            Right () -> n -- to głownie dla 0 
-  where 
-    execute = forM_[0..n] $ \i ->
+            Right () -> n -- to głownie dla 0
+  where
+    execute = forM_ [0..n] $ \i ->
       if i*i > n
-        then Left(i - 1)
-        else Right()
+        then Left (i - 1)
+        else Right ()
 
 divisors :: Integer -> [Integer]
 divisors n = [x | x <- [1..n], n `mod` x == 0]
@@ -76,15 +77,18 @@ classifyNumber n
     s = sum (properDivisors n)
 
 primeFactors :: Integer -> [(Integer, Integer)]
-primeFactors n = go n 2
+primeFactors n
+  | n <= 1    = []
+  | otherwise = go n 2
   where
     go 1 _ = []
     go m d
-      | m `mod` d == 0 = (d, fromIntegral ile) : go reszta (d + 1)
+      | m `mod` d == 0 = (d, ile) : go reszta (d + 1)
       | otherwise      = go m (d + 1)
       where
         (ile, reszta) = dziel m d 0
 
+    dziel :: Integer -> Integer -> Integer -> (Integer, Integer)
     dziel m d k
       | m `mod` d == 0 = dziel (m `div` d) d (k + 1)
       | otherwise      = (k, m)
@@ -92,7 +96,7 @@ primeFactors n = go n 2
 data NumberProfile = NumberProfile
   { npValue        :: Integer
   , npClass        :: NumberClass
-  , npPrimeFactors :: [(Integer, Int)]
+  , npPrimeFactors :: [(Integer, Integer)]
   , npPalBase10    :: Bool
   , npPalBase2     :: Bool
   } deriving (Show, Eq)
@@ -112,12 +116,12 @@ analyzeNumber n = do
     , npPalBase2     = isPalindromeBase n 2
     }
 
-toReport :: NumberProfile -> String
-toReport np =
-  show (npValue np)
-    ++ " | Klasa: " ++ show (npClass np)
-    ++ " | Czynniki: " ++ show (npPrimeFactors np)
-    ++ " | Palindrom(10/2): " ++ takNie (npPalBase10 np) ++ "/" ++ takNie (npPalBase2 np)
-  where
-    takNie True  = "Tak"
-    takNie False = "Nie"
+instance Reportable NumberProfile where
+  toReport np =
+    show (npValue np)
+      ++ " | Klasa: " ++ show (npClass np)
+      ++ " | Czynniki: " ++ show (npPrimeFactors np)
+      ++ " | Palindrom(10/2): " ++ takNie (npPalBase10 np) ++ "/" ++ takNie (npPalBase2 np)
+    where
+      takNie True  = "Tak"
+      takNie False = "Nie"
