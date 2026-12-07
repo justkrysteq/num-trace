@@ -215,8 +215,6 @@ main = do
   assertEq "toReport ResCount" "10" (toReport (ResCount 10))
   assertEq "toReport ResMax Nothing" "nothing" (toReport (ResMax Nothing))
 
-  -- Argumenty assertEq to: nazwa testu, oczekiwany wynik, wynik funkcji.
-  -- Duża liczba sprawdza, że isqrt działa bez konwersji do Double.
   assertEq
     "isqrt handles boundary values"
     [0, 1, 1, 3, 4, 4, 1000000]
@@ -227,7 +225,7 @@ main = do
     0
     (isqrt (-1))
 
-  -- 36 jest kwadratem; jego pierwiastek 6 powinien pojawić się tylko raz.
+  -- 36 is 6 squared; 6 should appear only once
   assertEq
     "divisors are sorted and unique"
     ([1, 2, 4, 7, 14, 28], [1, 2, 3, 4, 6, 9, 12, 18, 36])
@@ -248,7 +246,6 @@ main = do
     (Perfect, Abundant, Deficient, Perfect)
     (classifyNumber 28, classifyNumber 12, classifyNumber 8, classifyNumber 0)
 
-  -- primes jest nieskończoną listą, więc take pobiera tylko pierwsze 10 elementów.
   assertEq
     "first ten primes"
     [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]

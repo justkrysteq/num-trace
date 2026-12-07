@@ -2,49 +2,50 @@ module Main (main) where
 
 import Control.Monad (unless)
 import NumTrace.Audit
-import NumTrace.Query
 import NumTrace.Engine (analyzeNumber)
+import NumTrace.Query
 import System.IO (BufferMode (LineBuffering), hFlush, hSetBuffering, isEOF, stdout)
 
 helpText :: String
-helpText = unlines
-  [ "NumTrace — Help Menu"
-  , ""
-  , "Available Commands:"
-  , "  <agg> <source> [RPN filter]   Run a query on a number stream"
-  , "  analyze <n>                   Display a complete divisor and factor profile for <n>"
-  , "  pythagorean <n>               Find the largest primitive Pythagorean triple with circumference <= <n>"
-  , "  :trace on | off               Enable or disable Audit monad tracing output"
-  , "  :help                         Display this help message"
-  , "  :quit                         Exit the REPL"
-  , ""
-  , "Stream Sources:"
-  , "  take <num> <stream>           Take the first <num> elements matching the filter"
-  , "  upto <limit> <stream>         Take elements from the stream up to <limit>"
-  , ""
-  , "Stream Kinds:"
-  , "  primes                        Stream of prime numbers"
-  , "  fib                           Stream of Fibonacci numbers"
-  , "  nat                           Stream of natural numbers (starting from 0)"
-  , ""
-  , "Aggregations:"
-  , "  list                          Return results as a list"
-  , "  count                         Return the total count of matching numbers"
-  , "  sum                           Return the sum of matching numbers"
-  , "  max                           Return the maximum matching number"
-  , ""
-  , "RPN (Reverse Polish Notation) Filter Predicates:"
-  , "  prime                         Check if a number is prime"
-  , "  balanced                      Check if a number has balanced digits (sum of halves are equal)"
-  , "  nonmono                       Check if a number has non-monotonic digits"
-  , "  palindrome <b>                Check if a number is a palindrome in base <b>"
-  , "  mod <divisor> <remainder>     Check if (number `mod` divisor == remainder)"
-  , ""
-  , "Logical Operators (RPN):"
-  , "  AND                           Conjunction of two expressions"
-  , "  OR                            Disjunction of two expressions"
-  , "  NOT                           Negation of an expression"
-  ]
+helpText =
+  unlines
+    [ "NumTrace - Help Menu",
+      "",
+      "Available Commands:",
+      "  <agg> <source> [RPN filter]   Run a query on a number stream",
+      "  analyze <n>                   Display a complete divisor and factor profile for <n>",
+      "  pythagorean <n>               Find the largest primitive Pythagorean triple with circumference <= <n>",
+      "  :trace on | off               Enable or disable Audit monad tracing output",
+      "  :help                         Display this help message",
+      "  :quit                         Exit the REPL",
+      "",
+      "Stream Sources:",
+      "  take <num> <stream>           Take the first <num> elements matching the filter",
+      "  upto <limit> <stream>         Take elements from the stream up to <limit>",
+      "",
+      "Stream Kinds:",
+      "  primes                        Stream of prime numbers",
+      "  fib                           Stream of Fibonacci numbers",
+      "  nat                           Stream of natural numbers (starting from 0)",
+      "",
+      "Aggregations:",
+      "  list                          Return results as a list",
+      "  count                         Return the total count of matching numbers",
+      "  sum                           Return the sum of matching numbers",
+      "  max                           Return the maximum matching number",
+      "",
+      "RPN (Reverse Polish Notation) Filter Predicates:",
+      "  prime                         Check if a number is prime",
+      "  balanced                      Check if a number has balanced digits (sum of halves are equal)",
+      "  nonmono                       Check if a number has non-monotonic digits",
+      "  palindrome <b>                Check if a number is a palindrome in base <b>",
+      "  mod <divisor> <remainder>     Check if (number `mod` divisor == remainder)",
+      "",
+      "Logical Operators (RPN):",
+      "  AND                           Conjunction of two expressions",
+      "  OR                            Disjunction of two expressions",
+      "  NOT                           Negation of an expression"
+    ]
 
 replLoop :: Bool -> IO ()
 replLoop traceOn = do
@@ -65,8 +66,7 @@ replLoop traceOn = do
         putStrLn ("[INFO] Following Audit Monad: " ++ (if isOn then "ON" else "OFF"))
         replLoop isOn
       Right (CmdAnalyze num) -> do
-        printAudited traceOn (analyzeNumber num) -- NOTE: This needs finished engine
-        -- putStrLn $ show num
+        printAudited traceOn (analyzeNumber num)
         replLoop traceOn
       Right (CmdQuery query) -> do
         printAudited traceOn (evalQuery query)

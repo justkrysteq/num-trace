@@ -20,7 +20,7 @@ module NumTrace.Query
 where
 
 import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
-import NumTrace.Engine (fibonacci, isPalindromeBase, isBalanced, isNonMonotonic, isPrime, primes, pythagoreanTriple)
+import NumTrace.Engine (fibonacci, isBalanced, isNonMonotonic, isPalindromeBase, isPrime, primes, pythagoreanTriple)
 import Text.Read (readMaybe)
 
 data StreamKind = KPrimes | KFib | KNat
@@ -119,9 +119,9 @@ parseRpn (token : tokens) stack =
 parseAtom :: String -> [String] -> [FilterExpr] -> Either String FilterExpr
 parseAtom "prime" tokens stack =
   parseRpn tokens (Pred PPrime : stack)
-parseAtom "balanced" tokens stack = 
+parseAtom "balanced" tokens stack =
   parseRpn tokens (Pred PIsBalanced : stack)
-parseAtom "nonmono" tokens stack = 
+parseAtom "nonmono" tokens stack =
   parseRpn tokens (Pred PIsNonMonotonic : stack)
 parseAtom "palindrome" (baseStr : tokens) stack = do
   base <- parseInteger baseStr
@@ -211,16 +211,15 @@ aggregate AggMax nums =
       step (Just maxNum) num = Just (max maxNum num)
    in ResMax (foldl' step Nothing nums)
 
-newtype PythagoreanResult =
-  PythagoreanResult (Maybe (Integer, Integer, Integer))
+newtype PythagoreanResult
+  = PythagoreanResult (Maybe (Integer, Integer, Integer))
   deriving (Show, Eq)
 
 instance Reportable PythagoreanResult where
   toReport (PythagoreanResult (Just t)) = show t
-  toReport (PythagoreanResult Nothing)  = "nothing"
+  toReport (PythagoreanResult Nothing) = "nothing"
 
--- Converts result to string
-instance Reportable QueryResult where
+instance Reportable QueryResult where -- converts result to string
   toReport (ResList nums) = show nums
   toReport (ResCount numCount) = show numCount
   toReport (ResSum numSum) = show numSum
