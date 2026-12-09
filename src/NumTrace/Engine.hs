@@ -19,7 +19,6 @@ module NumTrace.Engine
   )
 where
 
-import Control.Monad (forM_)
 import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
 
 primes :: [Integer]
@@ -70,16 +69,14 @@ isNonMonotonic num
 
 -- returns the positive integer square root of a given number
 isqrt :: Integer -> Integer
-isqrt num -- NOTE: This function needs more review and it is not working properly
+isqrt num
   | num <= 0 = 0
+  | num == 1 = 1
   | otherwise =
-      let execute = forM_ [0 .. num] $ \i ->
-            if i * i > num
-              then Left (i - 1)
-              else Right ()
-       in case execute of
-            Left result -> result
-            Right () -> num
+      let getIntSqrt i -- iterates until (i + 1) is higher than sqrt, then returns i
+            | (i + 1) * (i + 1) > num = i
+            | otherwise = getIntSqrt (i + 1)
+       in getIntSqrt 1
 
 divisors :: Integer -> [Integer]
 divisors n = [x | x <- [1 .. n], n `mod` x == 0]
@@ -103,22 +100,23 @@ classifyNumber num
     s = sum (properDivisors num)
 
 -- NOTE: This and everything below needs review
+-- returns the prime factors and how many times they occured in format: [(primeFactor, count), (...), ...]
 primeFactors :: Integer -> [(Integer, Integer)]
 primeFactors n
   | n <= 1 = []
-  | otherwise = go n 2
+  | otherwise = findFactors n 2
   where
-    go 1 _ = []
-    go m d
-      | m `mod` d == 0 = (d, ile) : go reszta (d + 1)
-      | otherwise = go m (d + 1)
-      where
-        (ile, reszta) = dziel m d 0
+    findFactors 1 _ = []
+    findFactors num prime
+      | num `mod` prime == 0 =
+          let (count, remainder) = divide num prime 0
+           in (prime, count) : findFactors remainder (prime + 1)
+      | otherwise = findFactors num (prime + 1)
 
-    dziel :: Integer -> Integer -> Integer -> (Integer, Integer)
-    dziel m d k
-      | m `mod` d == 0 = dziel (m `div` d) d (k + 1)
-      | otherwise = (k, m)
+    divide :: Integer -> Integer -> Integer -> (Integer, Integer)
+    divide num prime count
+      | num `mod` prime == 0 = divide (num `div` prime) prime (count + 1)
+      | otherwise = (count, num)
 
 pythagoreanTriple :: Integer -> Maybe (Integer, Integer, Integer)
 pythagoreanTriple circumference
@@ -164,8 +162,8 @@ analyzeNumber n = do
       { npValue = n,
         npClass = cls,
         npPrimeFactors = fs,
-        npPalBase10 = isPalindromeBase n 10,
-        npPalBase2 = isPalindromeBase n 2
+        npPalBase10 = isPalindromeBase 10 n,
+        npPalBase2 = isPalindromeBase 2 n
       }
 
 instance Reportable NumberProfile where
@@ -176,9 +174,6 @@ instance Reportable NumberProfile where
       ++ " | Factors: "
       ++ show (npPrimeFactors np)
       ++ " | Palindrome(10/2): "
-      ++ takNie (npPalBase10 np)
+      ++ if npPalBase10 np then "Yes" else "No"
       ++ "/"
-      ++ takNie (npPalBase2 np)
-    where
-      takNie True = "Yes"
-      takNie False = "No"
+      ++ if npPalBase2 np then "Yes" else "No"

@@ -18,9 +18,7 @@ import NumTrace.Query
 
 import NumTrace.Engine
   ( NumberClass (..),
-    NumberProfile (..),
     aliquotSum,
-    analyzeNumber,
     classifyNumber,
     divisors,
     fibonacci,
@@ -30,7 +28,6 @@ import NumTrace.Engine
     primeFactors,
     primes,
     properDivisors,
-    toDigitsBase,
     isBalanced,
     isNonMonotonic,
     pythagoreanTriple
