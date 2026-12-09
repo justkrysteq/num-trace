@@ -1,5 +1,5 @@
-module NumTrace.Query
-  ( StreamKind (..),
+module NumTrace.Query (
+    StreamKind (..),
     StreamSource (..),
     Predicate (..),
     FilterExpr (..),
@@ -8,7 +8,7 @@ module NumTrace.Query
     QueryResult (..),
     Command (..),
     parseInteger,
-    parseNonNegInt,
+    parseNonNegInteger,
     parseCommand,
     parseSource,
     parseRpn,
@@ -16,83 +16,88 @@ module NumTrace.Query
     compileFilter,
     evalQuery,
     evalVariant,
-  )
+)
 where
 
+import qualified Data.List as L
 import NumTrace.Audit (Audit, Reportable (toReport), tellAudit)
 import NumTrace.Engine (fibonacci, isBalanced, isNonMonotonic, isPalindromeBase, isPrime, primes, pythagoreanTriple)
 import Text.Read (readMaybe)
 
 data StreamKind = KPrimes | KFib | KNat
-  deriving (Show, Eq)
+    deriving (Show, Eq)
 
 data StreamSource
-  = StreamTake Int StreamKind
-  | StreamUpto Integer StreamKind
-  deriving (Show, Eq)
+    = StreamTake Integer StreamKind
+    | StreamUpto Integer StreamKind
+    deriving (Show, Eq)
 
 data Predicate
-  = PPrime
-  | PIsPalindrome Integer
-  | PModEq Integer Integer
-  | PIsBalanced
-  | PIsNonMonotonic
-  deriving (Show, Eq)
+    = PPrime
+    | PIsPalindrome Integer
+    | PModEq Integer Integer
+    | PIsBalanced
+    | PIsNonMonotonic
+    deriving (Show, Eq)
 
 data FilterExpr
-  = AlwaysTrue
-  | Pred Predicate
-  | Not FilterExpr
-  | And FilterExpr FilterExpr
-  | Or FilterExpr FilterExpr
-  deriving (Show, Eq)
+    = AlwaysTrue
+    | Pred Predicate
+    | Not FilterExpr
+    | And FilterExpr FilterExpr
+    | Or FilterExpr FilterExpr
+    deriving (Show, Eq)
 
 data Aggregation = AggList | AggCount | AggSum | AggMax
-  deriving (Show, Eq)
+    deriving (Show, Eq)
 
 data Query = Query Aggregation StreamSource FilterExpr
-  deriving (Show, Eq)
+    deriving (Show, Eq)
 
 data QueryResult
-  = ResList [Integer]
-  | ResCount Integer
-  | ResSum Integer
-  | ResMax (Maybe Integer)
-  deriving (Show, Eq)
+    = ResList [Integer]
+    | ResCount Integer
+    | ResSum Integer
+    | ResMax (Maybe Integer)
+    deriving (Show, Eq)
 
 data Command
-  = CmdQuery Query
-  | CmdPythagoreanTriple Integer
-  | CmdAnalyze Integer
-  | CmdTrace Bool
-  | CmdHelp
-  | CmdQuit
-  deriving (Show, Eq)
+    = CmdQuery Query
+    | CmdPythagoreanTriple Integer
+    | CmdAnalyze Integer
+    | CmdTrace Bool
+    | CmdHelp
+    | CmdQuit
+    deriving (Show, Eq)
+
+parseIntegerGeneral :: (Integer -> Bool) -> String -> String -> Either String Integer
+parseIntegerGeneral conditional conNotMetMessage str =
+    case readMaybe str of
+        Just num
+            | conditional num -> Right num
+            | otherwise -> Left (conNotMetMessage ++ ", got: " ++ str)
+        Nothing -> Left ("Invalid Integer: " ++ str)
+
+parseNonNegInteger :: String -> Either String Integer
+parseNonNegInteger = parseIntegerGeneral (>= 0) "Non-negative Integer required"
 
 parseInteger :: String -> Either String Integer
-parseInteger str =
-  case readMaybe str of
-    Just num -> Right num
-    Nothing -> Left ("Invalid Integer: " ++ str)
+parseInteger = parseIntegerGeneral (\_ -> True) "All Integers allowed"
 
-parseNonNegInt :: String -> Either String Int
-parseNonNegInt str =
-  case readMaybe str of
-    Just num
-      | num >= 0 -> Right num
-    _ -> Left ("Non-negative Int required, got: " ++ str)
+parsePositiveInteger :: String -> Either String Integer
+parsePositiveInteger = parseIntegerGeneral (> 0) "Positive Integer required"
 
 parseSource :: [String] -> Either String (StreamSource, [String])
 parseSource ("take" : numStr : streamKindStr : rest) = do
-  num <- parseNonNegInt numStr
-  streamKind <- parseStreamKind streamKindStr
-  pure (StreamTake num streamKind, rest)
+    num <- parseNonNegInteger numStr
+    streamKind <- parseStreamKind streamKindStr
+    pure (StreamTake num streamKind, rest)
 parseSource ("upto" : limitStr : streamKindStr : rest) = do
-  limit <- parseInteger limitStr
-  streamKind <- parseStreamKind streamKindStr
-  pure (StreamUpto limit streamKind, rest)
+    limit <- parseInteger limitStr
+    streamKind <- parseStreamKind streamKindStr
+    pure (StreamUpto limit streamKind, rest)
 parseSource _ =
-  Left "Use: <list|count|sum|max> <take num streamKind | upto limit streamKind> [ONP]"
+    Left "Use: <list|count|sum|max> <take num streamKind | upto limit streamKind> [ONP]"
 
 parseStreamKind :: String -> Either String StreamKind
 parseStreamKind "primes" = Right KPrimes
@@ -104,53 +109,53 @@ parseStreamKind streamKind = Left ("Unknown stream kind: " ++ streamKind)
 parseRpn :: [String] -> [FilterExpr] -> Either String FilterExpr
 parseRpn [] [result] = Right result
 parseRpn ("AND" : tokens) (b : a : stack) =
-  parseRpn tokens (a `And` b : stack)
+    parseRpn tokens (a `And` b : stack)
 parseRpn ("NOT" : tokens) (a : stack) =
-  parseRpn tokens (Not a : stack)
+    parseRpn tokens (Not a : stack)
 parseRpn ("OR" : tokens) (b : a : stack) =
-  parseRpn tokens (a `Or` b : stack)
+    parseRpn tokens (a `Or` b : stack)
 parseRpn (operator : _) _
-  | operator `elem` ["NOT", "AND", "OR"] =
-      Left ("Incorrect RPN expression (not enough arguments for operator: " ++ operator ++ ")")
+    | operator `elem` ["NOT", "AND", "OR"] =
+        Left ("Incorrect RPN expression (not enough arguments for operator: " ++ operator ++ ")")
 parseRpn [] _ = Left "Incorrect RPN expression (wrong number of operators or operands)"
 parseRpn (token : tokens) stack =
-  parseAtom token tokens stack
+    parseAtom token tokens stack
 
 parseAtom :: String -> [String] -> [FilterExpr] -> Either String FilterExpr
 parseAtom "prime" tokens stack =
-  parseRpn tokens (Pred PPrime : stack)
+    parseRpn tokens (Pred PPrime : stack)
 parseAtom "balanced" tokens stack =
-  parseRpn tokens (Pred PIsBalanced : stack)
+    parseRpn tokens (Pred PIsBalanced : stack)
 parseAtom "nonmono" tokens stack =
-  parseRpn tokens (Pred PIsNonMonotonic : stack)
+    parseRpn tokens (Pred PIsNonMonotonic : stack)
 parseAtom "palindrome" (baseStr : tokens) stack = do
-  base <- parseInteger baseStr
-  if base < 2
-    then Left ("Palindrome base must be at least 2, got: " ++ baseStr)
-    else parseRpn tokens (Pred (PIsPalindrome base) : stack)
+    base <- parseNonNegInteger baseStr
+    if base < 2
+        then Left ("Palindrome base must be at least 2, got: " ++ baseStr)
+        else parseRpn tokens (Pred (PIsPalindrome base) : stack)
 parseAtom "mod" (divisorStr : remainderStr : tokens) stack = do
-  divisor <- parseInteger divisorStr
-  remainder <- parseInteger remainderStr
-  parseRpn tokens (Pred (PModEq divisor remainder) : stack)
+    divisor <- parseInteger divisorStr
+    remainder <- parseInteger remainderStr
+    parseRpn tokens (Pred (PModEq divisor remainder) : stack)
 parseAtom token _ _ =
-  Left ("Unknown RPN token: " ++ token)
+    Left ("Unknown RPN token: " ++ token)
 
 parseCommand :: String -> Either String Command
 parseCommand line =
-  case words line of
-    [":quit"] -> Right CmdQuit
-    [":help"] -> Right CmdHelp
-    [":trace", "on"] -> Right (CmdTrace True)
-    [":trace", "off"] -> Right (CmdTrace False)
-    (":trace" : _) -> Left "Use: :trace on|off"
-    ["analyze", n] -> CmdAnalyze <$> parseInteger n
-    ["pythagorean", n] -> CmdPythagoreanTriple <$> parseInteger n
-    (aggregationStr : rest) -> do
-      aggregation <- parseAggregation aggregationStr
-      (source, rpn) <- parseSource rest
-      filterExpr <- if null rpn then Right AlwaysTrue else parseRpn rpn []
-      pure (CmdQuery (Query aggregation source filterExpr))
-    [] -> Left "Empty command"
+    case words line of
+        [":quit"] -> Right CmdQuit
+        [":help"] -> Right CmdHelp
+        [":trace", "on"] -> Right (CmdTrace True)
+        [":trace", "off"] -> Right (CmdTrace False)
+        (":trace" : _) -> Left "Use: :trace on|off"
+        ["analyze", n] -> CmdAnalyze <$> parsePositiveInteger n
+        ["pythagorean", n] -> CmdPythagoreanTriple <$> parseNonNegInteger n
+        (aggregationStr : rest) -> do
+            aggregation <- parseAggregation aggregationStr
+            (source, rpn) <- parseSource rest
+            filterExpr <- if null rpn then Right AlwaysTrue else parseRpn rpn []
+            pure (CmdQuery (Query aggregation source filterExpr))
+        [] -> Left "Empty command"
 
 parseAggregation :: String -> Either String Aggregation
 parseAggregation "list" = Right AggList
@@ -171,26 +176,26 @@ compileFilter AlwaysTrue = const True
 compileFilter (Pred predicate) = compilePredicate predicate
 compileFilter (Not expression) = not . compileFilter expression
 compileFilter (a `And` b) =
-  let filterA = compileFilter a
-      filterB = compileFilter b
-   in \num -> filterA num && filterB num
+    let filterA = compileFilter a
+        filterB = compileFilter b
+     in \num -> filterA num && filterB num
 compileFilter (a `Or` b) =
-  let filterA = compileFilter a
-      filterB = compileFilter b
-   in \num -> filterA num || filterB num
+    let filterA = compileFilter a
+        filterB = compileFilter b
+     in \num -> filterA num || filterB num
 
 evalQuery :: Query -> Audit QueryResult
 evalQuery (Query aggregation source filterExpr) = do
-  tellAudit ("Source: " ++ show source)
-  tellAudit ("RPN filter: " ++ show filterExpr)
-  let compiledFilter = compileFilter filterExpr
-      filteredValues = applySource compiledFilter source
-  pure (aggregate aggregation filteredValues)
+    tellAudit ("Source: " ++ show source)
+    tellAudit ("RPN filter: " ++ show filterExpr)
+    let compiledFilter = compileFilter filterExpr
+        filteredValues = applySource compiledFilter source
+    pure (aggregate aggregation filteredValues)
 
 evalVariant :: Command -> Audit PythagoreanResult
 evalVariant (CmdPythagoreanTriple circumference) = do
-  tellAudit ("Looking for a pythagorean triple for a circumference: " ++ show circumference)
-  pure (PythagoreanResult (pythagoreanTriple circumference))
+    tellAudit ("Looking for a pythagorean triple for a circumference: " ++ show circumference)
+    pure (PythagoreanResult (pythagoreanTriple circumference))
 evalVariant _ = pure (PythagoreanResult Nothing)
 
 streamOf :: StreamKind -> [Integer]
@@ -200,30 +205,30 @@ streamOf KNat = [0 ..]
 
 applySource :: (Integer -> Bool) -> StreamSource -> [Integer]
 applySource predicate (StreamTake num kind) =
-  take num (filter predicate (streamOf kind))
+    L.genericTake num (filter predicate (streamOf kind))
 applySource predicate (StreamUpto limit kind) =
-  filter predicate (takeWhile (<= limit) (streamOf kind))
+    filter predicate (takeWhile (<= limit) (streamOf kind))
 
 aggregate :: Aggregation -> [Integer] -> QueryResult
 aggregate AggList nums = ResList nums
-aggregate AggCount nums = ResCount (foldl' (\count _ -> count + 1) 0 nums)
-aggregate AggSum nums = ResSum (foldl' (+) 0 nums)
+aggregate AggCount nums = ResCount (L.foldl' (\count _ -> count + 1) 0 nums)
+aggregate AggSum nums = ResSum (L.foldl' (+) 0 nums)
 aggregate AggMax nums =
-  let step Nothing num = Just num
-      step (Just maxNum) num = Just (max maxNum num)
-   in ResMax (foldl' step Nothing nums)
+    let step Nothing num = Just num
+        step (Just maxNum) num = Just (max maxNum num)
+     in ResMax (L.foldl' step Nothing nums)
 
 newtype PythagoreanResult
-  = PythagoreanResult (Maybe (Integer, Integer, Integer))
-  deriving (Show, Eq)
+    = PythagoreanResult (Maybe (Integer, Integer, Integer))
+    deriving (Show, Eq)
 
 instance Reportable PythagoreanResult where
-  toReport (PythagoreanResult (Just t)) = show t
-  toReport (PythagoreanResult Nothing) = "nothing"
+    toReport (PythagoreanResult (Just t)) = show t
+    toReport (PythagoreanResult Nothing) = "nothing"
 
 instance Reportable QueryResult where -- converts result to string
-  toReport (ResList nums) = show nums
-  toReport (ResCount numCount) = show numCount
-  toReport (ResSum numSum) = show numSum
-  toReport (ResMax Nothing) = "nothing"
-  toReport (ResMax (Just maxNum)) = show maxNum
+    toReport (ResList nums) = show nums
+    toReport (ResCount numCount) = show numCount
+    toReport (ResSum numSum) = show numSum
+    toReport (ResMax Nothing) = "nothing"
+    toReport (ResMax (Just maxNum)) = show maxNum
