@@ -125,7 +125,9 @@ parseAtom "nonmono" tokens stack =
   parseRpn tokens (Pred PIsNonMonotonic : stack)
 parseAtom "palindrome" (baseStr : tokens) stack = do
   base <- parseInteger baseStr
-  parseRpn tokens (Pred (PIsPalindrome base) : stack)
+  if base < 2
+    then Left ("Palindrome base must be at least 2, got: " ++ baseStr)
+    else parseRpn tokens (Pred (PIsPalindrome base) : stack)
 parseAtom "mod" (divisorStr : remainderStr : tokens) stack = do
   divisor <- parseInteger divisorStr
   remainder <- parseInteger remainderStr

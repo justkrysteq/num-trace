@@ -36,12 +36,16 @@ fibonacci = 0 : 1 : [a + b | (a, b) <- fibonacci `zip` (drop 1 fibonacci)] -- zi
 
 -- checks if a number is a palindrome in a number system with a given base
 isPalindromeBase :: Integer -> Integer -> Bool
+isPalindromeBase base _num
+  | base < 2 = False
 isPalindromeBase base num =
   let digits = toDigitsBase base num
    in digits == reverse digits
 
 -- returns a list of digits of a given number in a number system with a given base
 toDigitsBase :: Integer -> Integer -> [Integer]
+toDigitsBase base _num
+  | base < 2 = []
 toDigitsBase base num
   | num < base = [num]
   | otherwise = toDigitsBase base (num `div` base) ++ [num `mod` base]
@@ -154,9 +158,9 @@ analyzeNumber :: Integer -> Audit NumberProfile
 analyzeNumber n = do
   let cls = classifyNumber n
       s = aliquotSum n
-  tellAudit ("Divisor classification:" ++ show cls ++ " (s(" ++ show n ++ ") = " ++ show s ++ ")")
+  tellAudit ("Divisor classification: " ++ show cls ++ " (s(" ++ show n ++ ") = " ++ show s ++ ")")
   let fs = primeFactors n
-  tellAudit ("Factorization:" ++ show fs)
+  tellAudit ("Factorization: " ++ show fs)
   pure
     NumberProfile
       { npValue = n,

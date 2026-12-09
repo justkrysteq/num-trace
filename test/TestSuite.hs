@@ -1,4 +1,4 @@
-module Test where
+module Main where
 
 import NumTrace.Audit (Reportable (toReport), evalAudit, runAudit, tellAudit)
 import NumTrace.Query
@@ -18,6 +18,9 @@ import NumTrace.Query
 
 import NumTrace.Engine
   ( NumberClass (..),
+    NumberProfile (..),
+    analyzeNumber,
+    toDigitsBase,
     aliquotSum,
     classifyNumber,
     divisors,
@@ -103,6 +106,16 @@ main = do
     "parseRpn rejects a bad palindrome base"
     (Left "Invalid Integer: x")
     (parseRpn ["palindrome", "x"] [])
+
+  assertEq
+    "parseRpn rejects palindrome base 0"
+    (Left "Palindrome base must be at least 2, got: 0")
+    (parseRpn ["palindrome", "0"] [])
+
+  assertEq
+    "parseRpn rejects palindrome base 1"
+    (Left "Palindrome base must be at least 2, got: 1")
+    (parseRpn ["palindrome", "1"] [])
 
   -- Command parser
   assertEq
@@ -265,6 +278,16 @@ main = do
       isPalindromeBase 2 585,
       isPalindromeBase 2 10
     )
+
+  assertEq
+    "palindrome checks reject bases below 2"
+    (False, False, [])
+    (isPalindromeBase 0 10, isPalindromeBase 1 10, toDigitsBase 1 10)
+
+  assertEq
+    "analyzeNumber marks 284 as non-palindrome in base 10 and 2"
+    (False, False)
+    (let np = evalAudit (analyzeNumber 284) in (npPalBase10 np, npPalBase2 np))
 
   assertEq
     "fibonacci stream"
