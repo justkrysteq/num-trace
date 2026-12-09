@@ -174,7 +174,7 @@ analyzeNumber n = do
 instance Reportable NumberProfile where
     toReport np =
         show (npValue np)
-            ++ " | Class:"
+            ++ " | Class: "
             ++ show (npClass np)
             ++ " | Factors: "
             ++ show (npPrimeFactors np)

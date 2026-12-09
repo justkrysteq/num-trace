@@ -6,6 +6,7 @@ module NumTrace.Query (
     Aggregation (..),
     Query (..),
     QueryResult (..),
+    PythagoreanResult (..),
     Command (..),
     parseInteger,
     parseNonNegInteger,
@@ -97,7 +98,7 @@ parseSource ("upto" : limitStr : streamKindStr : rest) = do
     streamKind <- parseStreamKind streamKindStr
     pure (StreamUpto limit streamKind, rest)
 parseSource _ =
-    Left "Use: <list|count|sum|max> <take num streamKind | upto limit streamKind> [ONP]"
+    Left "Use: <list|count|sum|max> <take num streamKind | upto limit streamKind> [RPN]"
 
 parseStreamKind :: String -> Either String StreamKind
 parseStreamKind "primes" = Right KPrimes
