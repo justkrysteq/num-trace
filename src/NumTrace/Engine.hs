@@ -104,7 +104,6 @@ classifyNumber num
   where
     s = sum (properDivisors num)
 
--- NOTE: This and everything below needs review
 -- returns the prime factors and how many times they occured in format: [(primeFactor, count), (...), ...]
 primeFactors :: Integer -> [(Integer, Integer)]
 primeFactors n
